@@ -1,0 +1,55 @@
+# Cost assumptions for a FTSE 100 (UK100) daily funded spread bet.
+# Every value marked GUESS needs checking against your broker's product sheet.
+# Load with: CostConfig.from_toml("examples/costs_uk100.toml")
+
+[instrument]
+symbol = "UK100"
+point_size = 1.0          # price units per point (0.0001 for EURUSD)
+timezone = "Europe/London"
+min_stake = 0.5           # GUESS: £/point
+stake_step = 0.01
+
+[spread]
+mode = "fixed"            # "quoted" uses the data's bid/ask
+fixed_points = 1.0        # GUESS: in-hours spread
+markup_points = 0.0
+min_points = 0.0
+[spread.session_points]   # GUESS: out-of-hours spreads
+pre_open = 4.0
+post_close = 2.0
+rollover = 4.0
+
+[slippage]
+base_points = 0.2         # GUESS
+vol_coefficient = 0.05    # GUESS: points per point of bar range
+market_multiplier = 1.0
+stop_multiplier = 1.5     # GUESS
+[slippage.session_multipliers]
+pre_open = 2.0
+open = 2.5
+london = 1.0
+us_overlap = 1.5
+post_close = 1.5
+rollover = 3.0
+
+[financing]
+benchmark_rate = 0.0375   # GUESS: set SONIA/base rate for the test period
+admin_fee = 0.025         # GUESS: 2.5% a year
+day_count = 365
+rollover_time = "22:00"   # GUESS
+weekend_weekday = 4       # Friday charged x3
+weekend_multiplier = 3
+no_rollover_weekdays = [5, 6]
+
+[guaranteed_stop]
+premium_points = 3.0      # GUESS
+charge_on_trigger_only = true
+min_distance_points = 20.0  # GUESS
+
+[margin]
+margin_factor = 0.05      # 20:1 retail cap on major indices
+close_out_level = 0.5     # 50% close-out rule
+gsl_caps_margin = true
+
+[fills]
+same_bar_priority = "stop_first"
