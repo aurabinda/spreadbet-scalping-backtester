@@ -6,6 +6,7 @@ integration point.
 """
 
 from .account import Fill, LedgerEntry, Order, OrderStatus, Position, SpreadBetAccount
+from .adapter import SpreadBetCostModel, to_quote_bar
 from .config import (
     CostConfig,
     FillConfig,
@@ -21,8 +22,27 @@ from .model import CostModel, OrderKind, QuoteBar, Side
 from .orders import FillResult, try_fill
 
 __all__ = [
-    "CostConfig", "CostModel", "Fill", "FillConfig", "FillResult", "FinancingConfig",
-    "GuaranteedStopConfig", "InstrumentConfig", "LedgerEntry", "MarginConfig", "Order",
-    "OrderKind", "OrderStatus", "Position", "QuoteBar", "SessionWindow", "Side",
-    "SlippageConfig", "SpreadBetAccount", "SpreadConfig", "try_fill",
+    "CostConfig",
+    "CostModel",
+    "Fill",
+    "FillConfig",
+    "FillResult",
+    "FinancingConfig",
+    "GuaranteedStopConfig",
+    "InstrumentConfig",
+    "LedgerEntry",
+    "MarginConfig",
+    "Order",
+    "OrderKind",
+    "OrderStatus",
+    "Position",
+    "QuoteBar",
+    "SessionWindow",
+    "Side",
+    "SlippageConfig",
+    "SpreadBetAccount",
+    "SpreadBetCostModel",
+    "SpreadConfig",
+    "to_quote_bar",
+    "try_fill",
 ]

@@ -40,6 +40,11 @@ A signal on the final bar is reported in `BacktestResult.unfilled_orders`.
 the quoted ask/bid (or open ± half spread when there is no quote), adds adverse
 slippage, and charges no financing.
 
+For realistic spread bet costs use `SpreadBetCostModel(CostConfig.from_toml("examples/costs_uk100.toml"))`:
+session and volatility dependent spread and slippage, and daily funded bet
+overnight financing. Stops, limits, guaranteed stops and margin checks live in
+`SpreadBetAccount`. See [docs/cost-model.md](docs/cost-model.md).
+
 ## Research tools
 
 - `performance_metrics`: return, net P&L, Sharpe/Sortino (annualised from the

@@ -12,9 +12,10 @@ A stake is in pounds per point (fractional stakes such as 0.5 are allowed).
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field, fields, is_dataclass
 from datetime import time
-from typing import Any, Mapping
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -206,7 +207,7 @@ class CostConfig:
     fills: FillConfig = field(default_factory=FillConfig)
 
     @classmethod
-    def from_dict(cls, data: Mapping[str, Any]) -> "CostConfig":
+    def from_dict(cls, data: Mapping[str, Any]) -> CostConfig:
         """Build from a nested dict, e.g. a parsed TOML file.
 
         Missing keys keep their defaults. Times may be given as "HH:MM".
@@ -215,7 +216,7 @@ class CostConfig:
         return _build(cls, data)
 
     @classmethod
-    def from_toml(cls, path: str) -> "CostConfig":
+    def from_toml(cls, path: str) -> CostConfig:
         import tomllib
 
         with open(path, "rb") as fh:

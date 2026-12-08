@@ -40,12 +40,20 @@ To sweep a cost, change one field: `dataclasses.replace(config, spread=replace(c
 
 ## Plugging into the scaffold broker
 
-`costmodel.adapter.SpreadBetCostModel` implements the scaffold's
-`fill_price / commission / holding_cost` protocol (spread, slippage and funding).
-Stops, guaranteed stops and margin checks live in `SpreadBetAccount`.
+```python
+from spreadbet_backtester import CostConfig, SimulatedBroker, SpreadBetCostModel, run_backtest
+
+broker = SimulatedBroker(cost_model=SpreadBetCostModel(CostConfig.from_toml("examples/costs_uk100.toml")))
+result = run_backtest(bars, MyStrategy, broker=broker)
+```
+
+`SpreadBetCostModel` implements the engine's `fill_price / commission / holding_cost`
+hook: spread (the bar's `bid`/`ask` when present), slippage and overnight funding.
+The engine only places market orders, so stops, guaranteed stops and margin
+checks are applied by `SpreadBetAccount`, not by `run_backtest` yet.
 
 ## Tests
 
 ```
-PYTHONPATH=src python -m pytest tests/costmodel
+python -m pytest tests/costmodel
 ```

@@ -7,7 +7,7 @@ whatever engine/broker the scaffold provides.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from enum import Enum
 from zoneinfo import ZoneInfo
 
@@ -23,7 +23,7 @@ class Side(str, Enum):
         return 1 if self is Side.BUY else -1
 
     @property
-    def opposite(self) -> "Side":
+    def opposite(self) -> Side:
         return Side.SELL if self is Side.BUY else Side.BUY
 
 
@@ -84,7 +84,7 @@ class CostModel:
     # ------------------------------------------------------------------ time
     def local_time(self, ts: datetime) -> datetime:
         if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
+            ts = ts.replace(tzinfo=UTC)
         return ts.astimezone(self._tz)
 
     def session_of(self, ts: datetime) -> str | None:

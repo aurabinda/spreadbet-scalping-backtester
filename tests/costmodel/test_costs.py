@@ -1,5 +1,5 @@
 from dataclasses import replace
-from datetime import datetime, time, timedelta, timezone
+from datetime import UTC, datetime, time, timedelta
 
 import pytest
 
@@ -20,7 +20,6 @@ from spreadbet_backtester.costmodel import (
     try_fill,
 )
 
-UTC = timezone.utc
 T0 = datetime(2026, 12, 8, 10, 0, tzinfo=UTC)  # Tuesday, London session (UTC == London in winter)
 
 NO_SLIP = SlippageConfig(base_points=0.0, vol_coefficient=0.0)
