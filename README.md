@@ -1,0 +1,58 @@
+# Spread bet scalping backtester
+
+An event-driven Python backtester for intraday spread bet scalping strategies.
+Ported from [python-backtest-engine](https://github.com/aurabinda/python-backtest-engine),
+with its same-bar fill bug fixed and the model reworked for spread bets.
+
+> Research software only. Not investment advice.
+
+## Execution model (no look-ahead)
+
+On every bar `t` the engine:
+
+1. charges holding costs for the position carried from `t-1` into `t`,
+2. fills orders queued at the close of `t-1` at bar `t`'s **open**,
+3. hands the closed bar `t` to the strategy and queues any new order,
+4. marks equity at bar `t`'s close.
+
+A signal is never filled with a price from the bar that produced it. The
+broker also refuses any fill whose bar is not strictly after the signal bar.
+A signal on the final bar is reported in `BacktestResult.unfilled_orders`.
+
+## Spread bet conventions
+
+- Prices are in points, `Bar.timestamp` is an intraday `datetime`.
+- Position size is a signed **stake per point** (float). Shorts are allowed.
+- `Bar` carries mid OHLC plus an optional `bid` / `ask` quote at the bar open.
+
+## Costs: the `CostModel` hook
+
+`SimulatedBroker(cost_model=...)` takes any object implementing
+`spreadbet_backtester.costs.CostModel`:
+
+| Method | Used for |
+|---|---|
+| `fill_price(side, stake, bar)` | spread + slippage on each fill |
+| `commission(side, stake, price)` | explicit per-fill charges |
+| `holding_cost(symbol, stake, price, start, end)` | overnight financing etc., charged per bar held |
+
+`SimpleCostModel(spread_points, slippage_points, commission_per_fill)` fills at
+the quoted ask/bid (or open ± half spread when there is no quote), adds adverse
+slippage, and charges no financing.
+
+## Research tools
+
+- `performance_metrics`: return, net P&L, Sharpe/Sortino (annualised from the
+  bar frequency via `infer_periods_per_year`), drawdown, win rate, profit
+  factor, average points and holding time.
+- `parameter_sweep`: grid search, invalid combinations skipped, ranked by any metric.
+- `walk_forward`: rolling train/test windows with out-of-sample metrics.
+  Each test window starts with a cold strategy (no warm-up yet).
+
+## Quick start
+
+```bash
+pip install -e .[dev]
+pytest
+python examples/run_synthetic_scalp.py
+```
