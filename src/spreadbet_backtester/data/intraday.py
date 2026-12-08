@@ -16,6 +16,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
+from ..models import Bar
+
 
 @dataclass(frozen=True, slots=True)
 class BidAskBar:
@@ -76,11 +78,9 @@ class BidAskBar:
     def close(self) -> float:
         return self.mid_close
 
-    def to_bar(self):
+    def to_bar(self) -> Bar:
         """Convert to the engine's ``models.Bar``: mid OHLC, with the bid/ask quote
         at the bar open (where next-bar fills happen)."""
-        from ..models import Bar  # provided by the core scaffold
-
         return Bar(
             timestamp=self.timestamp,
             symbol=self.symbol,

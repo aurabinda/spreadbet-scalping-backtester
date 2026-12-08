@@ -22,6 +22,7 @@ from spreadbet_backtester.data import (
 ticks = read_tick_frame("sample_data/synthetic_ftse_ticks.csv")   # bid, ask, sizes
 bars = ticks_to_bars(ticks, "1min")                              # empty minutes dropped, not filled
 records = load_bars_csv("sample_data/synthetic_ftse_1min.csv", "UK100")
+engine_bars = [r.to_bar() for r in records]   # mid OHLC, bid/ask = quote at bar open
 
 # Your broker's layout: map canonical -> source columns, give the source timezone.
 fmt = CsvFormat(timestamp_cols=("Date", "Time"), timezone="Europe/London",

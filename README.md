@@ -49,6 +49,14 @@ slippage, and charges no financing.
 - `walk_forward`: rolling train/test windows with out-of-sample metrics.
   Each test window starts with a cold strategy (no warm-up yet).
 
+## Intraday bid/ask data
+
+`spreadbet_backtester.data` (needs `pip install -e .[data]`) loads minute bars or
+quote ticks with separate bid and ask from CSV, via a configurable `CsvFormat`
+(presets for Dukascopy and HistData), cleans them, resamples ticks to bars, and
+converts with `BidAskBar.to_bar()` into engine `Bar`s (mid OHLC + quote at the
+open). See [docs/data_loading.md](docs/data_loading.md).
+
 ## Quick start
 
 ```bash

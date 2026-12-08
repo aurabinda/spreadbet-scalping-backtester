@@ -4,6 +4,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from spreadbet_backtester import Bar
+
 from spreadbet_backtester.data import (
     BAR_COLUMNS,
     DUKASCOPY_BARS,
@@ -230,8 +232,7 @@ def test_sample_files_load():
 
 
 def test_to_bar_bridges_to_engine_model(tmp_path):
-    models = pytest.importorskip("spreadbet_backtester.models")
     bar = load_bars_csv(write(tmp_path, "bars.csv", GENERIC_BAR_CSV), "UK100")[0].to_bar()
-    assert isinstance(bar, models.Bar)
+    assert isinstance(bar, Bar)
     assert (bar.bid, bar.ask) == (99.0, 100.0)  # quote at the bar open
     assert bar.close == pytest.approx(100.5)
