@@ -227,3 +227,11 @@ def test_sample_files_load():
     assert len(ticks) == 2000 and len(bars) == 9
     rebuilt = ticks_to_bars(ticks, "1min")
     pd.testing.assert_frame_equal(rebuilt.round(2), bars, check_freq=False)
+
+
+def test_to_bar_bridges_to_engine_model(tmp_path):
+    models = pytest.importorskip("spreadbet_backtester.models")
+    bar = load_bars_csv(write(tmp_path, "bars.csv", GENERIC_BAR_CSV), "UK100")[0].to_bar()
+    assert isinstance(bar, models.Bar)
+    assert (bar.bid, bar.ask) == (99.0, 100.0)  # quote at the bar open
+    assert bar.close == pytest.approx(100.5)

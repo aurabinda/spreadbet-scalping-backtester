@@ -76,6 +76,23 @@ class BidAskBar:
     def close(self) -> float:
         return self.mid_close
 
+    def to_bar(self):
+        """Convert to the engine's ``models.Bar``: mid OHLC, with the bid/ask quote
+        at the bar open (where next-bar fills happen)."""
+        from ..models import Bar  # provided by the core scaffold
+
+        return Bar(
+            timestamp=self.timestamp,
+            symbol=self.symbol,
+            open=self.mid_open,
+            high=self.mid_high,
+            low=self.mid_low,
+            close=self.mid_close,
+            volume=self.volume,
+            bid=self.bid_open,
+            ask=self.ask_open,
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class QuoteTick:
