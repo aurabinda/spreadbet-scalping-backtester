@@ -8,9 +8,24 @@ from .execution import SimulatedBroker
 from .models import Bar, FillEvent, OrderEvent, Side, SignalEvent, TradeRecord
 from .portfolio import Portfolio
 from .research import ParameterSweepResult, WalkForwardWindow, parameter_sweep, walk_forward
+from .spreadbet_engine import (
+    OrderStrategy,
+    SpreadBetResult,
+    resample_bars,
+    run_spreadbet_backtest,
+    zero_cost_config,
+)
+from .strategies import EmaPullbackParams, EmaPullbackStrategy
 from .strategy import MovingAverageCrossStrategy, RSIMeanReversionStrategy, Strategy
 
 __all__ = [
+    "zero_cost_config",
+    "run_spreadbet_backtest",
+    "resample_bars",
+    "SpreadBetResult",
+    "OrderStrategy",
+    "EmaPullbackStrategy",
+    "EmaPullbackParams",
     "BacktestEngine",
     "BacktestResult",
     "Bar",
