@@ -1,0 +1,91 @@
+# Pepperstone UK spread bet: XAUUSD_SB (spot gold), stake in £ per $1.00 move.
+# Calibrated from Aura's Pepperstone daily confirmations, 11 Nov to 7 Dec 2026
+# (MT5 account, server time = UK + 2h in winter). Values marked MEASURED come
+# from those statements; PUBLISHED from Pepperstone material; GUESS is unverified.
+# Load with: CostConfig.from_toml("examples/costs_xauusd.toml")
+
+[instrument]
+symbol = "XAUUSD_SB"
+point_size = 1.0          # MEASURED: 1 point = $1.00 (stake 1, 22.27 move = £22.27)
+timezone = "Europe/London"
+min_stake = 1.0           # MEASURED: every gold trade used stake 1; broker minimum may be lower
+stake_step = 0.1          # GUESS
+
+# Sessions in UK time. Gold trades 01:00-23:59 server = 23:00-21:59 UK.
+[[instrument.sessions]]
+name = "asia"
+start = "23:00"
+end = "07:00"
+[[instrument.sessions]]
+name = "london"
+start = "07:00"
+end = "13:25"
+[[instrument.sessions]]
+name = "us_overlap"       # US data 13:30 + COMEX open
+start = "13:25"
+end = "17:00"
+[[instrument.sessions]]
+name = "us_pm"
+start = "17:00"
+end = "21:00"
+[[instrument.sessions]]
+name = "post_close"
+start = "21:00"
+end = "22:00"
+[[instrument.sessions]]
+name = "rollover"         # market shut 22:00-23:00 UK
+start = "22:00"
+end = "23:00"
+
+[spread]
+mode = "fixed"
+fixed_points = 0.20       # PUBLISHED "from 0.1"; GUESS for a typical in-hours value
+markup_points = 0.0
+min_points = 0.10
+[spread.session_points]
+asia = 0.30               # GUESS
+post_close = 0.25         # MEASURED: 0.25 at 21:59 UK on 18 Nov
+rollover = 0.80           # GUESS: reopen at 23:00 UK
+
+[slippage]
+# Fills vs order level across 10 stop fills: median 0.07, mean 0.10,
+# p90 0.26, worst 0.54 (23:07 UK, right after the daily reopen).
+base_points = 0.06        # MEASURED
+vol_coefficient = 0.01    # GUESS
+market_multiplier = 1.0
+stop_multiplier = 1.3
+[slippage.session_multipliers]
+asia = 4.0                # MEASURED: 0.54 at 23:07 UK
+london = 1.0              # MEASURED: 0.0-0.23
+us_overlap = 2.0          # MEASURED: 0.17-0.23 around 13:30-14:30 UK
+us_pm = 1.0               # MEASURED: -0.04 to 0.11
+post_close = 2.0          # MEASURED: 0.26 at 20:19 UK
+rollover = 4.0            # GUESS
+
+[financing]
+# MEASURED: a 1.0 long paid 2.21 over the Wed-night triple at ~3725 (0.737/day);
+# a 1.0 short received 0.78 over the same triple (0.26/day). With /360 that is
+# long 7.1%, short +2.5% received. Gold is not a simple benchmark +/- fee, so
+# the observed rates go in the overrides.
+benchmark_rate = 0.048    # implied midpoint, informational only
+admin_fee = 0.023         # implied half-spread, informational only
+long_rate_override = 0.071   # MEASURED
+short_rate_override = 0.025  # MEASURED (positive = short receives)
+day_count = 360
+rollover_time = "22:00"   # MEASURED
+weekend_weekday = 2       # MEASURED: metals charge the weekend on WEDNESDAY night
+weekend_multiplier = 3    # MEASURED: 10 funding days for 11-19 Nov matches -7.65 total
+no_rollover_weekdays = [5, 6]
+
+[guaranteed_stop]
+premium_points = 0.0      # No GSLs seen in the statements
+charge_on_trigger_only = true
+min_distance_points = 0.0
+
+[margin]
+margin_factor = 0.05      # MEASURED: 5% of stake x open price (20:1)
+close_out_level = 0.5
+gsl_caps_margin = false
+
+[fills]
+same_bar_priority = "stop_first"
