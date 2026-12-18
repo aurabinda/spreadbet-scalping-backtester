@@ -18,13 +18,13 @@ margin) come from the account's :class:`CostConfig`.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Protocol
 
 from .analytics import performance_metrics
 from .costmodel import CostConfig, Order, SpreadBetAccount, to_quote_bar
-from .costmodel.account import Fill, OrderStatus
+from .costmodel.account import Fill, LedgerEntry, OrderStatus
 from .costmodel.config import FinancingConfig, SlippageConfig, SpreadConfig
 from .costmodel.model import CostModel, OrderKind
 from .models import Bar, TradeRecord
@@ -49,6 +49,7 @@ class SpreadBetResult:
     costs: dict[str, float]
     final_equity: float
     open_positions: int
+    ledger: list[LedgerEntry] = field(default_factory=list)
 
     def metrics(self) -> dict[str, float]:
         m = performance_metrics(self.equity_curve, self.trades)
@@ -138,6 +139,7 @@ def run_spreadbet_backtest(
         costs=account.cost_summary(),
         final_equity=account.equity,
         open_positions=len(account.positions),
+        ledger=account.ledger,
     )
 
 
