@@ -65,6 +65,11 @@ class CsvFormat:
     joined with a space before parsing. ``timestamp_format`` takes a
     ``strftime`` pattern, ``"unix_s"``, ``"unix_ms"``, or ``None`` for ISO-8601 with a fallback to
     pandas inference. Naive timestamps are localised to ``timezone`` and converted to UTC.
+    ``timezone="MT5_NY+7"`` handles the common MetaTrader server clock that runs
+    7 hours ahead of New York (UTC+2 in winter, UTC+3 in US summer time), as
+    Pepperstone and many other brokers use. ``spread_multiplier`` converts a
+    ``spread`` column into price units (MT5 exports spread in symbol points,
+    e.g. 0.1 for a 1-decimal index quote).
     """
 
     timestamp_cols: str | tuple[str, ...] = "timestamp"
@@ -75,6 +80,7 @@ class CsvFormat:
     names: tuple[str, ...] | None = None
     columns: Mapping[str, str] = field(default_factory=dict)
     dayfirst: bool = False
+    spread_multiplier: float = 1.0
 
     def source(self, canonical: str) -> str:
         return self.columns.get(canonical, canonical)
@@ -114,6 +120,26 @@ HISTDATA_M1 = CsvFormat(
     names=("timestamp", "open", "high", "low", "close", "volume"),
 )
 """GUESS: HistData.com generic ASCII M1 bars, bid side only, no header."""
+
+MT5_BARS = CsvFormat(
+    timestamp_cols=("<DATE>", "<TIME>"),
+    timestamp_format="%Y.%m.%d %H:%M:%S",
+    timezone="MT5_NY+7",
+    sep="\t",
+    columns={
+        "open": "<OPEN>",
+        "high": "<HIGH>",
+        "low": "<LOW>",
+        "close": "<CLOSE>",
+        "volume": "<TICKVOL>",
+        "spread": "<SPREAD>",
+    },
+)
+"""MetaTrader 5 "Bars" export (Symbols > Bars > Export): tab separated, bid
+prices, server time (NY+7), spread in symbol points. Set ``spread_multiplier``
+to the symbol's point (e.g. ``replace(MT5_BARS, spread_multiplier=0.1)``) or
+ignore the column and let the cost config supply the spread. MT5's bar spread
+is the *lowest* spread seen in the bar, so it understates the typical cost."""
 
 
 # ---------------------------------------------------------------------------
@@ -155,7 +181,13 @@ def _parse_timestamps(raw: pd.DataFrame, fmt: CsvFormat) -> pd.DatetimeIndex:
     else:
         ts = pd.to_datetime(text, format=fmt.timestamp_format, dayfirst=fmt.dayfirst)
     idx = pd.DatetimeIndex(ts, name="timestamp")
-    if idx.tz is None:
+    if idx.tz is None and fmt.timezone == "MT5_NY+7":
+        idx = (idx - pd.Timedelta(hours=7)).tz_localize(
+            # The repeated hour at the autumn change is read as summer time;
+            # a clash with the next hour is then removed as a duplicate.
+            "America/New_York", ambiguous=np.ones(len(idx), dtype=bool), nonexistent="shift_forward"
+        )
+    elif idx.tz is None:
         idx = idx.tz_localize(fmt.timezone, ambiguous="raise", nonexistent="raise")
     return idx.tz_convert("UTC")
 
@@ -222,8 +254,8 @@ def read_bar_frame(
                 f"found {list(raw.columns)}"
             )
         spread_col = _column(raw, fmt, "spread")
-        if spread_col is not None:
-            spread: pd.Series | float = spread_col
+        if spread_col is not None and synthetic_spread is None:
+            spread: pd.Series | float = spread_col * fmt.spread_multiplier
         elif synthetic_spread is not None:
             spread = float(synthetic_spread)
             synthetic = True
@@ -269,8 +301,8 @@ def read_tick_frame(
         if price is None:
             raise KeyError(f"tick CSV needs bid/ask or price columns; found {list(raw.columns)}")
         spread_col = _column(raw, fmt, "spread")
-        if spread_col is not None:
-            spread: pd.Series | float = spread_col
+        if spread_col is not None and synthetic_spread is None:
+            spread: pd.Series | float = spread_col * fmt.spread_multiplier
         elif synthetic_spread is not None:
             spread, synthetic = float(synthetic_spread), True
         else:

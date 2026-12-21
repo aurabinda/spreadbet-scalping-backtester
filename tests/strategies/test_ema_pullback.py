@@ -132,3 +132,47 @@ def test_resample_1m_to_5m():
     assert [b.timestamp for b in five] == [T0, T0 + timedelta(minutes=5)]
     assert (five[0].open, five[0].high, five[0].low, five[0].close) == (100, 105, 99, 104.5)
     assert five[0].bid == 99.5 and five[0].volume == 5
+
+
+# ---------------------------------------------------------------- optional filters
+def test_entry_session_filter_blocks_setups_outside_window():
+    result, strat = run(LONG_SETUP + [(103, 106, 103, 105.5)], entry_sessions=(("14:30", "17:30"),))
+    assert result.orders == [] and strat.stats["skipped_filter"] == 1
+
+
+def test_entry_session_filter_allows_setups_inside_window():
+    # Pullback candle 09:20-09:25 UTC = London time in December.
+    result, _ = run(LONG_SETUP + [(103, 106, 103, 105.5)], entry_sessions=(("09:00", "10:00"),))
+    assert len(result.orders) == 1
+
+
+def test_cost_to_risk_cap_skips_tight_stops():
+    # 3 point stop, 1.5 point round-trip cost = 50% of 1R.
+    result, strat = run(LONG_SETUP + [(103, 106, 103, 105.5)], max_cost_to_risk=0.25,
+                        cost_estimate_points=1.5)
+    assert result.orders == [] and strat.stats["skipped_cost"] == 1
+
+
+def test_max_hold_bars_closes_at_market_next_bar():
+    drift = [(105.5, 106.5, 105, 106)] * 4
+    result, strat = run(LONG_SETUP + [(103, 106, 103, 105.5)] + drift, max_hold_bars=2)
+    (trade,) = result.trades
+    assert strat.stats["time_exits"] == 1
+    # Entered on bar 5 (09:25); held through bars 5 and 6, closed at bar 7's open.
+    assert trade.exit_timestamp == T0 + timedelta(minutes=35)
+
+
+def test_flat_time_closes_position():
+    drift = [(105.5, 106.5, 105, 106)] * 4
+    # Bar 6 (09:30-09:35) closes at 09:35 London: flat from then.
+    result, strat = run(LONG_SETUP + [(103, 106, 103, 105.5)] + drift, flat_time="09:35")
+    (trade,) = result.trades
+    assert strat.stats["flat_exits"] == 1
+    assert trade.exit_timestamp == T0 + timedelta(minutes=35)
+
+
+def test_atr_stop_mode_places_stop_by_atr():
+    # ATR(2) at the pullback close: TRs 0, 0, 0, 5 (cross), 2.5 (pullback) -> 0, 0, 2.5, 2.5.
+    result, _ = run(LONG_SETUP, stop_mode="atr", atr_period=2, atr_stop_mult=2.0)
+    (order,) = result.orders
+    assert order.price - order.stop_loss == pytest.approx(2 * 2.5)
