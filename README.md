@@ -62,6 +62,21 @@ quote ticks with separate bid and ask from CSV, via a configurable `CsvFormat`
 converts with `BidAskBar.to_bar()` into engine `Bar`s (mid OHLC + quote at the
 open). See [docs/data_loading.md](docs/data_loading.md).
 
+## Strategies: plug in, backtest, optimise
+
+Strategies for the spread bet loop are registered by name
+(`ema_pullback`, `opening_range`, `vwap_reversion`, `template`):
+
+```bash
+python examples/backtest.py --list
+python examples/backtest.py --strategy ema_pullback --data data/US30_SB_M1.csv --tf 5 --set risk_reward=2
+python examples/optimise.py --strategy ema_pullback opening_range --data data/*.csv --timeframes 3 5 15
+```
+
+Both read MetaTrader 5 M1 "Bars" exports directly. To write your own, copy
+`strategies/template.py` and register it. See
+[docs/writing-strategies.md](docs/writing-strategies.md).
+
 ## Quick start
 
 ```bash

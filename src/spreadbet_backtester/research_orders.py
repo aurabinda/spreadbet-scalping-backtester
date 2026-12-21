@@ -242,6 +242,8 @@ def walk_forward_select(
     min_train_trades: int = 30,
     objective: str = "t_stat",
     require_positive: bool = True,
+    train_days: int | None = None,
+    test_days: int | None = None,
 ) -> list[Fold]:
     """Rolling walk-forward over precomputed trade streams.
 
@@ -250,13 +252,25 @@ def walk_forward_select(
     trades entered in ``[train_end, test_end)`` are the out-of-sample record.
     With ``require_positive`` a fold sits out (no trades) if no configuration
     had positive train expectancy: "don't trade" is a legitimate choice.
+    ``train_days``/``test_days`` switch to day-based windows (for short data);
+    windows then start at the first midnight after ``start``.
     """
+    from datetime import timedelta
+
     folds: list[Fold] = []
-    t0 = _month_add(start, 0) if start.day == 1 and start.hour == 0 else _month_add(start, 1)
+    by_days = train_days is not None and test_days is not None
+    if by_days:
+        t0 = start.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    else:
+        t0 = _month_add(start, 0) if start.day == 1 and start.hour == 0 else _month_add(start, 1)
+
+    def advance(t: datetime, months: int, days: int | None) -> datetime:
+        return t + timedelta(days=days) if by_days else _month_add(t, months)
+
     train_start = t0
     while True:
-        train_end = _month_add(train_start, train_months)
-        test_end = _month_add(train_end, test_months)
+        train_end = advance(train_start, train_months, train_days)
+        test_end = advance(train_end, test_months, test_days)
         if train_end >= end:
             break
         best, best_val, best_stats = None, -math.inf, r_stats([])
@@ -272,7 +286,7 @@ def walk_forward_select(
         test = [t for t in best.trades if train_end <= t.entry < test_end] if best else []
         folds.append(Fold(train_start, train_end, min(test_end, end),
                           best.params if best else None, best_stats, test))
-        train_start = _month_add(train_start, test_months)
+        train_start = advance(train_start, test_months, test_days)
     return folds
 
 

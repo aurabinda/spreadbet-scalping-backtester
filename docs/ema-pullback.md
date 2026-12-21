@@ -31,3 +31,19 @@ Example: `python examples/run_ema_pullback.py [--csv file] [--costs toml] [--rr 
   a buy stop at the mid high triggers half a spread early. Stops fill at the
   level or at the open if the bar gaps through it, plus stop slippage.
 - If a bar hits both stop and target, `fills.same_bar_priority` decides (stop first by default).
+
+## Optional filters (all off by default)
+| Parameter | Effect |
+|---|---|
+| `entry_sessions` | only trigger entries inside these local windows, e.g. `(("07:00","11:00"),("14:30","17:30"))` |
+| `flat_time` | close open trades and stop entries at this local time |
+| `htf_minutes`, `htf_period` | trade only in the direction of an EMA on completed higher-timeframe bars (price on that side, EMA sloping that way) |
+| `adx_min` | skip setups while ADX is below this (no trend) |
+| `vwap_filter` | longs only above the session VWAP, shorts only below |
+| `stop_mode="atr"`, `atr_stop_mult` | stop at a multiple of ATR from the entry |
+| `min_stop_atr` | skip setups whose stop is tighter than this x ATR |
+| `max_cost_to_risk`, `cost_estimate_points` | skip setups where round-trip costs exceed this share of 1R |
+| `max_hold_bars` | close at market after this many bars |
+
+Results on Pepperstone data: see the walk-forward report attached to the PR
+that added these filters.
